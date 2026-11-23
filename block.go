@@ -9,13 +9,13 @@ import (
 )
 
 type Block struct {
-	Index        int      `json:"index"`
-	Timestamp    string   `json:"timestamp"`
-	PrevHash     string   `json:"prev_hash"`
-	Data         []string `json:"data"`
-	Nonce        uint64   `json:"nonce"`
-	MinerAddress string   `json:"miner_address"`
-	Hash         string   `json:"hash"`
+	Index        int           `json:"index"`
+	Timestamp    string        `json:"timestamp"`
+	PrevHash     string        `json:"prev_hash"`
+	Transactions []Transaction `json:"transactions"`
+	Nonce        uint64        `json:"nonce"`
+	MinerAddress string        `json:"miner_address"`
+	Hash         string        `json:"hash"`
 }
 
 func genesisBlock() Block {
@@ -23,7 +23,7 @@ func genesisBlock() Block {
 		Index:        0,
 		PrevHash:     strings.Repeat("0", 64),
 		Timestamp:    "2026-01-01T00:00:00Z",
-		Data:         []string{"Genesis Block"},
+		Transactions: []Transaction{},
 		Nonce:        0,
 		MinerAddress: "GENESIS",
 	}
@@ -37,6 +37,10 @@ func (b Block) computeHash() string {
 }
 
 func (b Block) hashInput() string {
-	data, _ := json.Marshal(b.Data)
-	return fmt.Sprintf("%d|%s|%s|%s|%d|%s", b.Index, b.Timestamp, b.PrevHash, data, b.Nonce, b.MinerAddress)
+	txids := make([]string, 0, len(b.Transactions))
+	for _, tx := range b.Transactions {
+		txids = append(txids, tx.TxID)
+	}
+	txidJSON, _ := json.Marshal(txids)
+	return fmt.Sprintf("%d|%s|%s|%s|%d|%s", b.Index, b.Timestamp, b.PrevHash, txidJSON, b.Nonce, b.MinerAddress)
 }

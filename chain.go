@@ -10,12 +10,12 @@ func meetsDifficulty(hash string, difficulty int) bool {
 	return strings.HasPrefix(hash, strings.Repeat("0", difficulty))
 }
 
-func mineBlock(tip Block, data []string, miner string, difficulty int) Block {
+func mineBlock(tip Block, txs []Transaction, miner string, difficulty int) Block {
 	b := Block{
 		Index:        tip.Index + 1,
 		Timestamp:    time.Now().UTC().Format(time.RFC3339),
 		PrevHash:     tip.Hash,
-		Data:         data,
+		Transactions: txs,
 		MinerAddress: miner,
 	}
 

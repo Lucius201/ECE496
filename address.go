@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"crypto/sha256"
+	"fmt"
 	"math/big"
 	"strings"
 
@@ -47,6 +49,43 @@ func base58Encode(input []byte) string {
 		out[i], out[j] = out[j], out[i]
 	}
 	return string(out)
+}
+
+func base58Decode(s string) ([]byte, error) {
+	x := new(big.Int)
+	base := big.NewInt(58)
+	for _, r := range s {
+		digit := strings.IndexRune(alphabet, r)
+		if digit < 0 {
+			return nil, fmt.Errorf("invalid Base58 character %q", r)
+		}
+		x.Mul(x, base)
+		x.Add(x, big.NewInt(int64(digit)))
+	}
+
+	zeros := 0
+	for zeros < len(s) && s[zeros] == '1' {
+		zeros++
+	}
+	return append(make([]byte, zeros), x.Bytes()...), nil
+}
+
+func decodeAddress(addr string) ([]byte, error) {
+	payload, err := base58Decode(addr)
+	if err != nil {
+		return nil, fmt.Errorf("address %q: %v", addr, err)
+	}
+	if len(payload) != 25 {
+		return nil, fmt.Errorf("address %q: wrong length", addr)
+	}
+	if payload[0] != 0x00 {
+		return nil, fmt.Errorf("address %q: version byte is not 0x00", addr)
+	}
+	checksum := sha256Sum(sha256Sum(payload[:21]))[:4]
+	if !bytes.Equal(checksum, payload[21:]) {
+		return nil, fmt.Errorf("address %q: bad checksum", addr)
+	}
+	return payload[1:21], nil
 }
 
 func addressFromPubKey(pub []byte) string {
